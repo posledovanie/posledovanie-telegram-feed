@@ -87,6 +87,8 @@ for post in all_posts[:50]:
             )
 
             images.append(image_url)
+            
+            print("URL фото:", image_url)
 
     if not post_url:
         continue
