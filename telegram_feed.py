@@ -25,7 +25,7 @@ soup = BeautifulSoup(
 
 posts = []
 
-for post in soup.select(".tgme_widget_message")[:20]:
+for post in soup.select(".tgme_widget_message")[:50]:
 
     text = ""
 
