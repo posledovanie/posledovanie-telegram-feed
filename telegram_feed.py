@@ -77,16 +77,28 @@ for post in all_posts[:50]:
             ""
         )
 
-        if "url(" in style:
+if "url(" in style:
 
-            image_url = (
-                style.split("url(")[1]
-                .split(")")[0]
-                .replace('"', '')
-                .replace("'", '')
-            )
+    image_url = (
+        style.split("url(")[1]
+        .split(")")[0]
+        .replace('"', '')
+        .replace("'", '')
+    )
 
-            images.append(image_url)
+    if image_url.startswith("<a "):
+
+        start = image_url.find('href="')
+
+        if start != -1:
+
+            start += 6
+
+            end = image_url.find('"', start)
+
+            image_url = image_url[start:end]
+
+    images.append(image_url)
             
             print("URL фото:", image_url)
 
