@@ -1,15 +1,32 @@
-from telethon import TelegramClient
+import json
+import requests
+from bs4 import BeautifulSoup
 
-api_id = 12345678
-api_hash = "PUT_YOUR_API_HASH_HERE"
+url = "https://t.me/s/posledovanie"
 
-client = TelegramClient('session', api_id, api_hash)
+html = requests.get(url).text
 
-async def main():
-    channel = await client.get_entity('posledovanie')
+soup = BeautifulSoup(html, "lxml")
 
-    print("Канал найден:")
-    print(channel.title)
+posts = []
 
-with client:
-    client.loop.run_until_complete(main())
+for post in soup.select(".tgme_widget_message")[:10]:
+
+    text_block = post.select_one(".tgme_widget_message_text")
+    link_block = post.select_one(".tgme_widget_message_date")
+
+    text = text_block.get_text("\n", strip=True) if text_block else ""
+
+    post_url = ""
+    if link_block:
+        post_url = link_block.get("href", "")
+
+    posts.append({
+        "text": text,
+        "url": post_url
+    })
+
+with open("telegram.json", "w", encoding="utf-8") as f:
+    json.dump(posts, f, ensure_ascii=False, indent=2)
+
+print("Готово:", len(posts), "постов")
