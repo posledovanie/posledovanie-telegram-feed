@@ -84,7 +84,7 @@ for post in soup.select(".tgme_widget_message")[:20]:
 
             images.append(image_url)
 
-    if not text and not images:
+    if not post_url:
         continue
 
     posts.append({
