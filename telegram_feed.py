@@ -25,7 +25,11 @@ soup = BeautifulSoup(
 
 posts = []
 
-for post in soup.select(".tgme_widget_message")[:50]:
+all_posts = soup.select(".tgme_widget_message")
+
+print("Всего найдено сообщений:", len(all_posts))
+
+for post in all_posts[:50]:
 
     text = ""
 
