@@ -18,18 +18,15 @@ response = requests.get(
 
 response.raise_for_status()
 
-soup = BeautifulSoup(
-    response.text,
-    "lxml"
-)
-
-posts = []
+soup = BeautifulSoup(response.text, "lxml")
 
 all_posts = soup.select(".tgme_widget_message")
 
 print("Всего найдено сообщений:", len(all_posts))
 
-for post in all_posts[:50]:
+posts = []
+
+for post in all_posts:
 
     text = ""
 
@@ -55,8 +52,6 @@ for post in all_posts[:50]:
         if href:
             post_url = href
 
-    # ИЩЕМ ВСЕ ФОТО В ПОСТЕ
-
     images = []
 
     photo_blocks = post.select(
@@ -77,39 +72,28 @@ for post in all_posts[:50]:
             ""
         )
 
-if "url(" in style:
+        if "url(" not in style:
+            continue
 
-    image_url = (
-        style.split("url(")[1]
-        .split(")")[0]
-        .replace('"', '')
-        .replace("'", '')
-    )
+        image_url = (
+            style.split("url(")[1]
+            .split(")")[0]
+            .strip("'")
+            .strip('"')
+        )
 
-    if image_url.startswith("<a "):
-
-        start = image_url.find('href="')
-
-        if start != -1:
-
-            start += 6
-
-            end = image_url.find('"', start)
-
-            image_url = image_url[start:end]
-
-    images.append(image_url)
-            
-            print("URL фото:", image_url)
+        images.append(image_url)
 
     if not post_url:
         continue
 
-    posts.append({
-        "text": text,
-        "url": post_url,
-        "images": images
-    })
+    posts.append(
+        {
+            "text": text,
+            "url": post_url,
+            "images": images
+        }
+    )
 
 with open(
     "telegram.json",
