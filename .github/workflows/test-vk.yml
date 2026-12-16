@@ -22,4 +22,4 @@ jobs:
 
       - name: Test VK public wall
         run: |
-          python vk_test.py
+          python vk_feed.py
