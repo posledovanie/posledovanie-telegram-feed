@@ -1,5 +1,6 @@
 
 import json
+import re
 import requests
 
 from datetime import datetime, timezone
@@ -9,73 +10,22 @@ from datetime import datetime, timezone
 # НАСТРОЙКИ
 # ==========================================
 
-# ID сообщества Последование
 OWNER_ID = -29982701
-
-# Количество последних публикаций
 TARGET_POSTS = 20
 
 OUTPUT_FILE = "vk.json"
+CHANNEL_URL = "https://vk.ru/posledovanie"
+API_URL = "https://web.api.vk.ru/method/wall.get"
 
-# Публичный идентификатор приложения
-# Это не пользовательский токен и не секретный ключ
-CLIENT_ID = "6287487"
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Content-Type": "application/x-www-form-urlencoded"
+}
 
-API_VERSION = "5.199"
-
-API_URL = "https://api.vk.com/method/wall.get"
-
-
-# ==========================================
-# ЗАГРУЗКА ПУБЛИКАЦИЙ
-# ==========================================
-
-print("=" * 45)
-print("ФОРМИРОВАНИЕ ЛЕНТЫ ВК")
-print("=" * 45)
-
-print("\nЗапрашиваем публикации через публичный интерфейс ВК...")
-
-response = requests.get(
-    API_URL,
-    params={
-        "owner_id": OWNER_ID,
-        "count": TARGET_POSTS,
-        "offset": 0,
-        "filter": "owner",
-        "extended": 0,
-        "v": API_VERSION,
-        "client_id": CLIENT_ID
-    },
-    headers={
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
-        )
-    },
-    timeout=30
-)
-
-response.raise_for_status()
-
-data = response.json()
-
-if "error" in data:
-
-    error = data["error"]
-
-    raise RuntimeError(
-        "ВК вернул ошибку: "
-        + str(error.get("error_code"))
-        + " — "
-        + error.get("error_msg", "Неизвестная ошибка")
-    )
-
-wall = data.get("response", {})
-
-source_posts = wall.get("items", [])
-
-print("Всего публикаций получено:", len(source_posts))
+API_VERSION = "5.291"
 
 
 # ==========================================
@@ -89,33 +39,26 @@ def extract_photo(photo):
 
     candidates = []
 
-    sizes = photo.get("sizes", [])
+    for size in photo.get("sizes", []):
 
-    if isinstance(sizes, list):
+        if isinstance(size, dict) and size.get("url"):
 
-        for size in sizes:
+            candidates.append({
+                "url": size["url"],
+                "width": size.get("width", 0),
+                "height": size.get("height", 0),
+                "type": size.get("type", "")
+            })
 
-            if not isinstance(size, dict):
-                continue
+    original = photo.get("orig_photo")
 
-            if size.get("url"):
-
-                candidates.append({
-                    "url": size["url"],
-                    "width": size.get("width", 0),
-                    "height": size.get("height", 0),
-                    "type": size.get("type", "")
-                })
-
-    orig_photo = photo.get("orig_photo")
-
-    if isinstance(orig_photo, dict) and orig_photo.get("url"):
+    if isinstance(original, dict) and original.get("url"):
 
         candidates.append({
-            "url": orig_photo["url"],
-            "width": orig_photo.get("width", 0),
-            "height": orig_photo.get("height", 0),
-            "type": orig_photo.get("type", "original")
+            "url": original["url"],
+            "width": original.get("width", 0),
+            "height": original.get("height", 0),
+            "type": "original"
         })
 
     if photo.get("url"):
@@ -130,15 +73,10 @@ def extract_photo(photo):
     if not candidates:
         return None
 
-    unique = {}
-
-    for item in candidates:
-        unique[item["url"]] = item
-
-    candidates = list(unique.values())
+    unique = {item["url"]: item for item in candidates}
 
     best = max(
-        candidates,
+        unique.values(),
         key=lambda item: (
             item["width"] * item["height"],
             item["width"],
@@ -146,12 +84,117 @@ def extract_photo(photo):
         )
     )
 
-    return {
-        "url": best["url"],
-        "width": best["width"],
-        "height": best["height"],
-        "type": best["type"]
+    return best
+
+
+# ==========================================
+# ИЗВЛЕЧЕНИЕ ПУБЛИКАЦИЙ
+# ==========================================
+
+def collect_posts(obj, found):
+
+    if isinstance(obj, dict):
+
+        if (
+            obj.get("post_type") == "post"
+            and obj.get("owner_id") == OWNER_ID
+            and obj.get("id")
+        ):
+
+            key = (obj["owner_id"], obj["id"])
+            found[key] = obj
+
+        for value in obj.values():
+            collect_posts(value, found)
+
+    elif isinstance(obj, list):
+
+        for value in obj:
+            collect_posts(value, found)
+
+
+# ==========================================
+# ЗАПРОС К ВК БЕЗ ТОКЕНА
+# ==========================================
+
+def fetch_page(start_from=None):
+
+    params = {
+        "v": API_VERSION,
+        "domain": str(OWNER_ID),
+        "count": 10,
+        "offset": 0,
+        "filter": "all",
+        "extended": 1
     }
+
+    if start_from:
+        params["start_from"] = start_from
+
+    response = requests.post(
+        API_URL,
+        data=params,
+        headers=HEADERS,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    data = response.json()
+
+    if "error" in data:
+
+        error = data["error"]
+
+        raise RuntimeError(
+            "ВК вернул ошибку: "
+            + str(error.get("error_code"))
+            + " — "
+            + error.get("error_msg", "Неизвестная ошибка")
+        )
+
+    return data.get("response", {})
+
+
+# ==========================================
+# ЗАГРУЗКА ПУБЛИКАЦИЙ
+# ==========================================
+
+print("=" * 45)
+print("ФОРМИРОВАНИЕ ЛЕНТЫ ВК")
+print("=" * 45)
+
+found = {}
+next_from = None
+
+for page_number in range(5):
+
+    print(f"\nЗагружаем страницу {page_number + 1}...")
+
+    wall = fetch_page(next_from)
+
+    items = wall.get("items", [])
+
+    collect_posts(items, found)
+
+    print("Получено публикаций:", len(items))
+    print("Всего найдено:", len(found))
+
+    next_from = wall.get("next_from")
+
+    if len(found) >= TARGET_POSTS:
+        break
+
+    if not next_from or not items:
+        print("Продолжение публикаций не получено.")
+        break
+
+
+source_posts = sorted(
+    found.values(),
+    key=lambda post: post.get("date", 0),
+    reverse=True
+)[:TARGET_POSTS]
 
 
 # ==========================================
@@ -194,71 +237,40 @@ for post in source_posts:
     timestamp = post.get("date", 0)
 
     try:
-
         date_iso = datetime.fromtimestamp(
             timestamp,
             timezone.utc
         ).isoformat()
-
     except (ValueError, TypeError, OSError):
-
         date_iso = None
 
-    post_url = (
-        f"https://vk.ru/wall{owner_id}_{post_id}"
-    )
-
     posts.append({
-
         "id": post_id,
-
         "owner_id": owner_id,
-
         "date": timestamp,
-
         "date_iso": date_iso,
-
-        "url": post_url,
-
+        "url": f"https://vk.ru/wall{owner_id}_{post_id}",
         "text": text,
-
         "has_text": bool(text.strip()),
-
         "photos": photos,
-
         "photos_count": len(photos),
-
         "attachment_types": attachment_types
-
     })
 
 
 # ==========================================
-# ФОРМИРОВАНИЕ JSON
+# СОХРАНЕНИЕ JSON
 # ==========================================
 
 result = {
-
     "source": "VK",
-
-    "source_url": "https://vk.ru/posledovanie",
-
-    "updated": datetime.now(
-        timezone.utc
-    ).isoformat(),
-
+    "source_url": CHANNEL_URL,
+    "updated": datetime.now(timezone.utc).isoformat(),
     "posts_count": len(posts),
-
     "posts": posts
-
 }
 
-
-with open(
-    OUTPUT_FILE,
-    "w",
-    encoding="utf-8"
-) as file:
+with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
 
     json.dump(
         result,
@@ -269,13 +281,11 @@ with open(
 
 
 # ==========================================
-# ИТОГОВАЯ ИНФОРМАЦИЯ
+# ИТОГ
 # ==========================================
 
 print("\n" + "=" * 45)
-
 print("ФОРМИРОВАНИЕ ЛЕНТЫ ЗАВЕРШЕНО")
-
 print("Публикаций сохранено:", len(posts))
 
 print(
@@ -294,5 +304,4 @@ print(
 )
 
 print("Файл:", OUTPUT_FILE)
-
 print("=" * 45)
