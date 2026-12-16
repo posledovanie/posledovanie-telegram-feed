@@ -1,7 +1,6 @@
 
 import re
 import requests
-from bs4 import BeautifulSoup
 
 URL = "https://vk.ru/posledovanie"
 
@@ -10,58 +9,47 @@ headers = {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/131.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "ru-RU,ru;q=0.9",
+    )
 }
 
-print("Проверяем публичную страницу ВК...")
+response = requests.get(URL, headers=headers, timeout=30)
+response.raise_for_status()
 
-try:
-    response = requests.get(
-        URL,
-        headers=headers,
-        timeout=30
-    )
+html = response.text
 
-    print("HTTP:", response.status_code)
-    print("Адрес:", response.url)
-    print("Размер страницы:", len(response.text))
+print("Размер HTML:", len(html))
 
-    response.raise_for_status()
+patterns = [
+    "wall_post",
+    "wall-",
+    "post_id",
+    "post_text",
+    "feed_rows",
+    "text",
+    "date",
+]
 
-    soup = BeautifulSoup(response.text, "html.parser")
+print("\nПОИСК СЛУЖЕБНЫХ МАРКЕРОВ:")
 
-    print("\nЗАГОЛОВОК:")
-    print(soup.title.get_text(strip=True) if soup.title else "Не найден")
+for pattern in patterns:
+    print(pattern, ":", html.count(pattern))
 
-    print("\nВОЗМОЖНЫЕ ПУБЛИКАЦИИ:")
+print("\nФРАГМЕНТЫ ВОКРУГ ID ПУБЛИКАЦИЙ:")
 
-    posts = soup.select(
-        ".wall_post, .wall_post_text, .post_content"
-    )
+ids = list(dict.fromkeys(
+    re.findall(r"wall-?\d+_\d+", html)
+))
 
-    print("Найдено элементов:", len(posts))
+print("Найдено ID:", len(ids))
 
-    for post in posts[:5]:
-        text = post.get_text(" ", strip=True)
-        if text:
-            print("-", text[:300])
+for post_id in ids[:5]:
+    print("\nID:", post_id)
 
-    print("\nССЫЛКИ НА ЗАПИСИ:")
+    position = html.find(post_id)
 
-    links = re.findall(
-        r"wall-?\d+_\d+",
-        response.text
-    )
+    start = max(0, position - 1000)
+    end = min(len(html), position + 2500)
 
-    links = list(dict.fromkeys(links))
+    print(html[start:end])
 
-    print("Найдено ссылок:", len(links))
-
-    for link in links[:10]:
-        print("-", link)
-
-    print("\nПРОВЕРКА ЗАВЕРШЕНА")
-
-except Exception as error:
-    print("ОШИБКА:", repr(error))
+print("\nПРОВЕРКА ЗАВЕРШЕНА")
