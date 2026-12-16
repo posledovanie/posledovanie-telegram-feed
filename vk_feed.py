@@ -194,21 +194,26 @@ def parse_post(element):
     }
 
 
+
 def extract_posts(html):
     soup = BeautifulSoup(html, "html.parser")
     elements = soup.select("div._post, div[id^='post-']")
 
     if elements:
-        print("\n--- ДИАГНОСТИКА ПЕРВОЙ ЗАПИСИ ---")
-        print("Классы:", elements[0].get("class"))
-        print("ID:", elements[0].get("id"))
-        print("Фрагмент HTML:")
-        print(str(elements[0])[:5000])
-        print("--- КОНЕЦ ДИАГНОСТИКИ ---\n")
-    else:
-        print("ДИАГНОСТИКА: блоки публикаций не найдены.")
-        print("Начало полученного HTML:")
-        print(html[:3000])
+        first = elements[0]
+
+        print("\n--- ПРОВЕРКА СОДЕРЖИМОГО ПОСТА ---")
+
+        content = first.select_one(".PostContentContainer")
+
+        if content:
+            print("PostContentContainer найден.")
+            print("HTML содержимого:")
+            print(str(content)[:12000])
+        else:
+            print("PostContentContainer НЕ найден.")
+
+        print("--- КОНЕЦ ПРОВЕРКИ ---\n")
 
     posts = []
 
@@ -219,6 +224,7 @@ def extract_posts(html):
             posts.append(post)
 
     return posts
+
 
 
 def get_wall_page(offset):
