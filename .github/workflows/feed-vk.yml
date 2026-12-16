@@ -1,5 +1,5 @@
 
-name: Test VK Feed
+name: VK Feed
 
 on:
   workflow_dispatch:
