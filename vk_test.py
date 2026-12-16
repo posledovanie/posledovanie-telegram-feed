@@ -1,4 +1,5 @@
 
+import json
 import re
 import requests
 
@@ -16,40 +17,57 @@ response = requests.get(URL, headers=headers, timeout=30)
 response.raise_for_status()
 
 html = response.text
+decoder = json.JSONDecoder()
 
-print("Размер HTML:", len(html))
+found = {}
 
-patterns = [
-    "wall_post",
-    "wall-",
-    "post_id",
-    "post_text",
-    "feed_rows",
-    "text",
-    "date",
-]
+def walk(obj):
+    if isinstance(obj, dict):
+        if (
+            obj.get("post_type") == "post"
+            and "owner_id" in obj
+            and "id" in obj
+        ):
+            key = (obj["owner_id"], obj["id"])
+            found[key] = obj
 
-print("\nПОИСК СЛУЖЕБНЫХ МАРКЕРОВ:")
+        for value in obj.values():
+            walk(value)
 
-for pattern in patterns:
-    print(pattern, ":", html.count(pattern))
+    elif isinstance(obj, list):
+        for value in obj:
+            walk(value)
 
-print("\nФРАГМЕНТЫ ВОКРУГ ID ПУБЛИКАЦИЙ:")
 
-ids = list(dict.fromkeys(
-    re.findall(r"wall-?\d+_\d+", html)
-))
+print("Ищем публикации во встроенных данных ВК...")
 
-print("Найдено ID:", len(ids))
+for match in re.finditer(r"\{", html):
+    try:
+        data, end = decoder.raw_decode(html, match.start())
+        walk(data)
+    except (json.JSONDecodeError, RecursionError):
+        continue
 
-for post_id in ids[:5]:
-    print("\nID:", post_id)
+print("\nНАЙДЕНО ПУБЛИКАЦИЙ:", len(found))
 
-    position = html.find(post_id)
+for post in sorted(
+    found.values(),
+    key=lambda p: p.get("date", 0),
+    reverse=True
+)[:10]:
 
-    start = max(0, position - 1000)
-    end = min(len(html), position + 2500)
+    print("\n" + "=" * 50)
+    print("ID:", post.get("owner_id"), "_", post.get("id"))
+    print("Дата:", post.get("date"))
+    print("Лайки:", post.get("likes", {}).get("count", 0))
+    print("ТЕКСТ:")
+    print(post.get("text", "")[:500])
 
-    print(html[start:end])
+    attachments = post.get("attachments", [])
+
+    print("ВЛОЖЕНИЙ:", len(attachments))
+
+    for attachment in attachments:
+        print(" -", attachment.get("type"))
 
 print("\nПРОВЕРКА ЗАВЕРШЕНА")
