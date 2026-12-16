@@ -10,8 +10,8 @@ from urllib.parse import urlparse
 CHANNEL = "posledovanie"
 BASE_URL = f"https://t.me/s/{CHANNEL}"
 
-TARGET_POSTS = 10
-MAX_PAGES = 10
+TARGET_POSTS = 20
+MAX_PAGES = 20
 
 headers = {
     "User-Agent": "Mozilla/5.0"
