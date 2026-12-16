@@ -48,26 +48,29 @@ for match in re.finditer(r"\{", html):
     except (json.JSONDecodeError, RecursionError):
         continue
 
+
 print("\nНАЙДЕНО ПУБЛИКАЦИЙ:", len(found))
 
 for post in sorted(
     found.values(),
     key=lambda p: p.get("date", 0),
     reverse=True
-)[:10]:
+)[:3]:
 
     print("\n" + "=" * 50)
-    print("ID:", post.get("owner_id"), "_", post.get("id"))
-    print("Дата:", post.get("date"))
-    print("Лайки:", post.get("likes", {}).get("count", 0))
-    print("ТЕКСТ:")
-    print(post.get("text", "")[:500])
+    print("ПОСТ:", post.get("id"))
+    print("КЛЮЧИ ПОСТА:", list(post.keys()))
 
-    attachments = post.get("attachments", [])
+    for attachment in post.get("attachments", []):
+        if attachment.get("type") == "photo":
+            photo = attachment.get("photo", {})
 
-    print("ВЛОЖЕНИЙ:", len(attachments))
-
-    for attachment in attachments:
-        print(" -", attachment.get("type"))
+            print("\nСТРУКТУРА ФОТО:")
+            print(json.dumps(
+                photo,
+                ensure_ascii=False,
+                indent=2
+            )[:5000])
 
 print("\nПРОВЕРКА ЗАВЕРШЕНА")
+
