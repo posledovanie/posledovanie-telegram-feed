@@ -55,9 +55,7 @@ def get_response_html(response):
 def get_best_image(img):
     candidates = []
 
-    srcset = img.get("srcset", "")
-
-    for part in srcset.split(","):
+    for part in img.get("srcset", "").split(","):
         part = part.strip()
 
         if not part:
@@ -67,7 +65,6 @@ def get_best_image(img):
         url = unescape(pieces[0].strip())
 
         width = 0
-
         if len(pieces) == 2:
             match = re.search(r"(\d+)w$", pieces[1])
             if match:
@@ -92,10 +89,7 @@ def get_best_image(img):
     elif src.startswith("/"):
         src = urljoin("https://vk.ru", src)
 
-    if src.startswith("http"):
-        return src
-
-    return None
+    return src if src.startswith("http") else None
 
 
 def parse_post(element):
@@ -111,9 +105,6 @@ def parse_post(element):
         if match:
             post_id = match.group(1)
 
-    if not post_id:
-        return None
-
     match = re.search(r"(-?\d+)_(\d+)", post_id)
 
     if not match:
@@ -122,29 +113,33 @@ def parse_post(element):
     owner_id = int(match.group(1))
     numeric_id = int(match.group(2))
 
-    text_element = element.select_one(".vkit-0wZYbU")
+    # Текст: проверяем несколько возможных вариантов разметки VK
+    text_element = (
+        element.select_one(".vkit-0wZYbU")
+        or element.select_one(".wall_post_text")
+        or element.select_one(".wall_text")
+        or element.select_one("[id^='text-']")
+    )
 
-    if text_element:
-        post_text = text_element.get_text("\n", strip=True)
-    else:
-        text_element = element.select_one("[id^='text-']")
-        post_text = (
-            text_element.get_text("\n", strip=True)
-            if text_element else ""
-        )
-
+    post_text = (
+        text_element.get_text("\n", strip=True)
+        if text_element else ""
+    )
     post_text = re.sub(r"\n{3,}", "\n\n", post_text).strip()
 
+    # Основные фотографии
     photos = []
 
-    for img in element.select(
+    image_elements = element.select(
         "img[data-vkit-primary-attachment-image='true']"
-    ):
-        image_url = get_best_image(img)
+    )
 
+    for img in image_elements:
+        image_url = get_best_image(img)
         if image_url and image_url not in photos:
             photos.append(image_url)
 
+    # Дата
     date_timestamp = 0
     date_iso = None
 
@@ -194,26 +189,46 @@ def parse_post(element):
     }
 
 
-
 def extract_posts(html):
     soup = BeautifulSoup(html, "html.parser")
     elements = soup.select("div._post, div[id^='post-']")
 
     if elements:
         first = elements[0]
-
-        print("\n--- ПРОВЕРКА СОДЕРЖИМОГО ПОСТА ---")
-
         content = first.select_one(".PostContentContainer")
 
-        if content:
-            print("PostContentContainer найден.")
-            print("HTML содержимого:")
-            print(str(content)[:12000])
-        else:
-            print("PostContentContainer НЕ найден.")
+        print("\n--- ДИАГНОСТИКА ПОСТА ---")
 
-        print("--- КОНЕЦ ПРОВЕРКИ ---\n")
+        if content:
+            # Убираем технические данные, занимающие большую часть HTML
+            for tag in content.find_all(True):
+                tag.attrs.pop("data-exec", None)
+
+            print("Внутренние классы:")
+            for tag in content.find_all(True):
+                classes = tag.get("class")
+                if classes:
+                    print(" ", " ".join(classes))
+
+            print("\nТекст внутри PostContentContainer:")
+            print(content.get_text("\n", strip=True)[:5000])
+
+            print("\nНайденные изображения:")
+            images = content.select("img")
+
+            print("Всего img:", len(images))
+
+            for img in images[:15]:
+                print(
+                    "class =", img.get("class"),
+                    "| primary =", img.get("data-vkit-primary-attachment-image"),
+                    "| src =", (img.get("src") or "")[:300],
+                    "| srcset =", (img.get("srcset") or "")[:500]
+                )
+        else:
+            print("PostContentContainer не найден.")
+
+        print("--- КОНЕЦ ДИАГНОСТИКИ ---\n")
 
     posts = []
 
@@ -224,7 +239,6 @@ def extract_posts(html):
             posts.append(post)
 
     return posts
-
 
 
 def get_wall_page(offset):
@@ -244,7 +258,6 @@ def get_wall_page(offset):
         data=data,
         timeout=30,
     )
-
     response.raise_for_status()
 
     return get_response_html(response)
@@ -309,12 +322,14 @@ def main():
         json.dump(result, file, ensure_ascii=False, indent=2)
 
     print(f"Готово. Сохранено публикаций: {len(result_posts)}")
-
-    text_count = sum(1 for post in result_posts if post["has_text"])
-    photo_count = sum(1 for post in result_posts if post["photos_count"])
-
-    print(f"Публикаций с текстом: {text_count}")
-    print(f"Публикаций с фотографиями: {photo_count}")
+    print(
+        "Публикаций с текстом:",
+        sum(1 for post in result_posts if post["has_text"])
+    )
+    print(
+        "Публикаций с фотографиями:",
+        sum(1 for post in result_posts if post["photos_count"])
+    )
 
 
 if __name__ == "__main__":
