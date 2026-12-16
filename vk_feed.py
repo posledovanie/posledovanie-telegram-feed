@@ -1,7 +1,9 @@
+
 import json
 import re
 import time
 from datetime import datetime, timezone
+from html import unescape
 from urllib.parse import urljoin
 
 import requests
@@ -39,36 +41,59 @@ def collect_html(value, found):
             collect_html(item, found)
 
 
-def get_response_html(data):
+def get_response_html(response):
     found = []
 
     try:
-        parsed = data.json()
-        collect_html(parsed, found)
+        collect_html(response.json(), found)
     except Exception:
-        found.append(data.text)
+        found.append(response.text)
 
     return "\n".join(found)
 
 
-def largest_image(urls):
-    cleaned = []
+def get_best_image(img):
+    candidates = []
 
-    for url in urls:
-        if not url:
+    srcset = img.get("srcset", "")
+
+    for part in srcset.split(","):
+        part = part.strip()
+        if not part:
             continue
 
-        url = url.replace("&amp;", "&")
+        pieces = part.rsplit(" ", 1)
+        url = unescape(pieces[0].strip())
+
+        width = 0
+        if len(pieces) == 2:
+            match = re.search(r"(\d+)w$", pieces[1])
+            if match:
+                width = int(match.group(1))
 
         if url.startswith("//"):
             url = "https:" + url
         elif url.startswith("/"):
             url = urljoin("https://vk.ru", url)
 
-        if url.startswith("http") and url not in cleaned:
-            cleaned.append(url)
+        if url.startswith("http"):
+            candidates.append((width, url))
 
-    return cleaned
+    if candidates:
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        return candidates[0][1]
+
+    src = unescape(img.get("src", "")).replace("&amp;", "&")
+
+    if src.startswith("//"):
+        src = "https:" + src
+    elif src.startswith("/"):
+        src = urljoin("https://vk.ru", src)
+
+    if src.startswith("http"):
+        return src
+
+    return None
 
 
 def parse_post(element):
@@ -89,59 +114,66 @@ def parse_post(element):
     owner_id = int(match.group(1))
     numeric_id = int(match.group(2))
 
-    text_element = (
-        element.select_one(".wall_post_text")
-        or element.select_one("[class*='post_text']")
-    )
+    # Текст публикации
+    text_element = element.select_one(".vkit-0wZYbU")
 
-    post_text = text_element.get_text("\n", strip=True) if text_element else ""
+    if text_element:
+        post_text = text_element.get_text("\n", strip=True)
+    else:
+        text_element = element.select_one("[id^='text-']")
+        post_text = (
+            text_element.get_text("\n", strip=True)
+            if text_element else ""
+        )
 
-    photo_urls = []
+    post_text = re.sub(r"\n{3,}", "\n\n", post_text).strip()
 
-    for img in element.select("img"):
-        for attr in ("src", "data-src", "data-original", "data-lazy-src"):
-            value = img.get(attr)
-            if value and "vk" in value:
-                photo_urls.append(value)
+    # Только основные фотографии публикации
+    photos = []
 
-        srcset = img.get("srcset", "")
-        for part in srcset.split(","):
-            candidate = part.strip().split(" ")[0]
-            if candidate:
-                photo_urls.append(candidate)
+    for img in element.select(
+        "img[data-vkit-primary-attachment-image='true']"
+    ):
+        image_url = get_best_image(img)
 
-    photos = largest_image(photo_urls)
+        if image_url and image_url not in photos:
+            photos.append(image_url)
 
-    date_value = None
+    # Дата публикации
+    date_timestamp = 0
     date_iso = None
 
     time_element = element.select_one("time[datetime]")
+
     if time_element:
         date_iso = time_element.get("datetime")
 
     if not date_iso:
-        date_element = element.select_one("[data-date], [data-utime]")
-        if date_element:
-            date_value = date_element.get("data-date") or date_element.get("data-utime")
+        date_element = element.select_one("[data-utime], [data-date]")
 
-    if date_value:
-        try:
-            timestamp = int(date_value)
-            date_iso = datetime.fromtimestamp(
-                timestamp, timezone.utc
-            ).isoformat()
-        except (ValueError, TypeError, OSError):
-            pass
+        if date_element:
+            date_value = (
+                date_element.get("data-utime")
+                or date_element.get("data-date")
+            )
+
+            try:
+                date_timestamp = int(date_value)
+                date_iso = datetime.fromtimestamp(
+                    date_timestamp, timezone.utc
+                ).isoformat()
+            except (ValueError, TypeError, OSError):
+                pass
 
     if date_iso:
         try:
             date_timestamp = int(
-                datetime.fromisoformat(date_iso.replace("Z", "+00:00")).timestamp()
+                datetime.fromisoformat(
+                    date_iso.replace("Z", "+00:00")
+                ).timestamp()
             )
         except (ValueError, TypeError):
             date_timestamp = 0
-    else:
-        date_timestamp = 0
 
     return {
         "id": numeric_id,
@@ -165,6 +197,7 @@ def extract_posts(html):
 
     for element in elements:
         post = parse_post(element)
+
         if post and post["owner_id"] == OWNER_ID:
             posts.append(post)
 
@@ -213,13 +246,12 @@ def main():
         new_count = 0
 
         for post in posts:
-            key = post["id"]
-            if key not in all_posts:
-                all_posts[key] = post
+            if post["id"] not in all_posts:
+                all_posts[post["id"]] = post
                 new_count += 1
 
         print(
-            f"Найдено на странице: {len(posts)}, "
+            f"Найдено: {len(posts)}, "
             f"новых: {new_count}, всего: {len(all_posts)}"
         )
 
@@ -232,7 +264,7 @@ def main():
     if not all_posts:
         raise RuntimeError(
             "Не удалось получить публикации VK. "
-            "Существующий vk.json не будет перезаписан."
+            "Существующий vk.json не перезаписан."
         )
 
     result_posts = sorted(
@@ -253,6 +285,12 @@ def main():
         json.dump(result, file, ensure_ascii=False, indent=2)
 
     print(f"Готово. Сохранено публикаций: {len(result_posts)}")
+
+    text_count = sum(1 for post in result_posts if post["has_text"])
+    photo_count = sum(1 for post in result_posts if post["photos_count"])
+
+    print(f"Публикаций с текстом: {text_count}")
+    print(f"Публикаций с фотографиями: {photo_count}")
 
 
 if __name__ == "__main__":
