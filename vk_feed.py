@@ -59,6 +59,7 @@ def get_best_image(img):
 
     for part in srcset.split(","):
         part = part.strip()
+
         if not part:
             continue
 
@@ -66,6 +67,7 @@ def get_best_image(img):
         url = unescape(pieces[0].strip())
 
         width = 0
+
         if len(pieces) == 2:
             match = re.search(r"(\d+)w$", pieces[1])
             if match:
@@ -100,6 +102,11 @@ def parse_post(element):
     post_id = element.get("data-post-id", "")
 
     if not post_id:
+        inner = element.select_one("[data-post-id]")
+        if inner:
+            post_id = inner.get("data-post-id", "")
+
+    if not post_id:
         match = re.search(r"post-(-?\d+_\d+)", str(element))
         if match:
             post_id = match.group(1)
@@ -108,13 +115,13 @@ def parse_post(element):
         return None
 
     match = re.search(r"(-?\d+)_(\d+)", post_id)
+
     if not match:
         return None
 
     owner_id = int(match.group(1))
     numeric_id = int(match.group(2))
 
-    # Текст публикации
     text_element = element.select_one(".vkit-0wZYbU")
 
     if text_element:
@@ -128,7 +135,6 @@ def parse_post(element):
 
     post_text = re.sub(r"\n{3,}", "\n\n", post_text).strip()
 
-    # Только основные фотографии публикации
     photos = []
 
     for img in element.select(
@@ -139,7 +145,6 @@ def parse_post(element):
         if image_url and image_url not in photos:
             photos.append(image_url)
 
-    # Дата публикации
     date_timestamp = 0
     date_iso = None
 
@@ -193,6 +198,18 @@ def extract_posts(html):
     soup = BeautifulSoup(html, "html.parser")
     elements = soup.select("div._post, div[id^='post-']")
 
+    if elements:
+        print("\n--- ДИАГНОСТИКА ПЕРВОЙ ЗАПИСИ ---")
+        print("Классы:", elements[0].get("class"))
+        print("ID:", elements[0].get("id"))
+        print("Фрагмент HTML:")
+        print(str(elements[0])[:5000])
+        print("--- КОНЕЦ ДИАГНОСТИКИ ---\n")
+    else:
+        print("ДИАГНОСТИКА: блоки публикаций не найдены.")
+        print("Начало полученного HTML:")
+        print(html[:3000])
+
     posts = []
 
     for element in elements:
@@ -221,6 +238,7 @@ def get_wall_page(offset):
         data=data,
         timeout=30,
     )
+
     response.raise_for_status()
 
     return get_response_html(response)
