@@ -1,166 +1,81 @@
+
 import json
-import re
 import requests
 
 from datetime import datetime, timezone
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
 
 # ==========================================
 # НАСТРОЙКИ
 # ==========================================
 
-URL = "https://vk.ru/posledovanie"
+# ID сообщества Последование
+OWNER_ID = -29982701
+
+# Количество последних публикаций
+TARGET_POSTS = 20
 
 OUTPUT_FILE = "vk.json"
 
-TARGET_POSTS = 20
+# Публичный идентификатор приложения
+# Это не пользовательский токен и не секретный ключ
+CLIENT_ID = "6287487"
 
-PAGE_SIZE = 10
+API_VERSION = "5.199"
 
-HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/131.0.0.0 Safari/537.36"
-    )
-}
+API_URL = "https://api.vk.com/method/wall.get"
 
 
 # ==========================================
-# ПОДГОТОВКА
-# ==========================================
-
-session = requests.Session()
-session.headers.update(HEADERS)
-
-decoder = json.JSONDecoder()
-
-found = {}
-
-
-# ==========================================
-# ПОИСК ПУБЛИКАЦИЙ ВО ВСТРОЕННЫХ ДАННЫХ
-# ==========================================
-
-def walk(obj):
-
-    if isinstance(obj, dict):
-
-        if (
-            obj.get("post_type") == "post"
-            and "owner_id" in obj
-            and "id" in obj
-        ):
-
-            key = (
-                obj["owner_id"],
-                obj["id"]
-            )
-
-            found[key] = obj
-
-        for value in obj.values():
-            walk(value)
-
-    elif isinstance(obj, list):
-
-        for value in obj:
-            walk(value)
-
-
-def extract_posts(html):
-
-    before = len(found)
-
-    for match in re.finditer(r"\{", html):
-
-        try:
-
-            data, end = decoder.raw_decode(
-                html,
-                match.start()
-            )
-
-            walk(data)
-
-        except (
-            json.JSONDecodeError,
-            RecursionError
-        ):
-            continue
-
-    return len(found) - before
-
-
-# ==========================================
-# ЗАГРУЗКА СТРАНИЦЫ
-# ==========================================
-
-def load_page(offset):
-
-    print(f"\nЗагружаем страницу: offset={offset}")
-
-    try:
-
-        response = session.get(
-            URL,
-            params={"offset": offset} if offset else None,
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        new_posts = extract_posts(response.text)
-
-        print("Новых публикаций:", new_posts)
-        print("Всего найдено:", len(found))
-
-        return new_posts
-
-    except requests.RequestException as error:
-
-        print("Ошибка загрузки:", error)
-
-        return 0
-
-
-# ==========================================
-# ПОЛУЧЕНИЕ ПУБЛИКАЦИЙ
+# ЗАГРУЗКА ПУБЛИКАЦИЙ
 # ==========================================
 
 print("=" * 45)
 print("ФОРМИРОВАНИЕ ЛЕНТЫ ВК")
 print("=" * 45)
 
-load_page(0)
+print("\nЗапрашиваем публикации через публичный интерфейс ВК...")
 
-offset = PAGE_SIZE
+response = requests.get(
+    API_URL,
+    params={
+        "owner_id": OWNER_ID,
+        "count": TARGET_POSTS,
+        "offset": 0,
+        "filter": "owner",
+        "extended": 0,
+        "v": API_VERSION,
+        "client_id": CLIENT_ID
+    },
+    headers={
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+        )
+    },
+    timeout=30
+)
 
-while len(found) < TARGET_POSTS:
+response.raise_for_status()
 
-    previous_count = len(found)
+data = response.json()
 
-    new_posts = load_page(offset)
+if "error" in data:
 
-    # Если новых записей нет — прекращаем загрузку
+    error = data["error"]
 
-    if new_posts == 0:
-        print("\nДополнительные публикации не получены.")
-        break
+    raise RuntimeError(
+        "ВК вернул ошибку: "
+        + str(error.get("error_code"))
+        + " — "
+        + error.get("error_msg", "Неизвестная ошибка")
+    )
 
-    # Защита от повторной загрузки одной и той же страницы
+wall = data.get("response", {})
 
-    if len(found) == previous_count:
-        break
+source_posts = wall.get("items", [])
 
-    offset += PAGE_SIZE
-
-    if offset > 200:
-        break
-
-
-print("\nВсего найдено публикаций:", len(found))
+print("Всего публикаций получено:", len(source_posts))
 
 
 # ==========================================
@@ -245,15 +160,9 @@ def extract_photo(photo):
 
 posts = []
 
-sorted_posts = sorted(
-    found.values(),
-    key=lambda p: p.get("date", 0),
-    reverse=True
-)
+for post in source_posts:
 
-for post in sorted_posts[:TARGET_POSTS]:
-
-    owner_id = post.get("owner_id")
+    owner_id = post.get("owner_id", OWNER_ID)
     post_id = post.get("id")
 
     text = post.get("text") or ""
@@ -332,7 +241,7 @@ result = {
 
     "source": "VK",
 
-    "source_url": URL,
+    "source_url": "https://vk.ru/posledovanie",
 
     "updated": datetime.now(
         timezone.utc
