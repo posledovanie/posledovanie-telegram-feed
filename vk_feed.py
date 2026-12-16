@@ -14,7 +14,7 @@ URL = "https://vk.ru/posledovanie"
 
 OUTPUT_FILE = "vk.json"
 
-TARGET_POSTS = 20
+TARGET_POSTS = 10
 
 HEADERS = {
     "User-Agent": (
