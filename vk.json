@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-19T02:53:06.396758+00:00",
+  "updated": "2026-12-19T03:51:22.995564+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10455,
+      "owner_id": -29982701,
+      "date": 1797650979,
+      "date_iso": "2026-12-19T03:29:39+00:00",
+      "url": "https://vk.ru/wall-29982701_10455",
+      "text": "17.01.27 н.ст. / 04.01.27 ст.ст. Неде́ля 33-я по Пятидеся́тнице, предпра́зднство Богоявле́ния. Собо́р 70-ти апо́столов. Глас 8.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-53.userapi.com/s/v1/ig2/tmdswxBfTI5BYLF2hQaexv7ZGPKuXhAoKfQy3PVA7JGytOtMQE45WJogd1Cn6tARuwyOyKvFU_GEJybX3AMJeyjjTEwExw.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=-vVPXSTnZ6sY4jSe03eb6LvBghKk0oXV07R3-_0r5ZY&cs=1546x0",
+          "width": 1546,
+          "height": 900,
+          "type": "w"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10446,
       "owner_id": -29982701,
@@ -187,27 +208,6 @@
           "width": 1546,
           "height": 900,
           "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
-      ]
-    },
-    {
-      "id": 10428,
-      "owner_id": -29982701,
-      "date": 1796355977,
-      "date_iso": "2026-12-04T03:46:17+00:00",
-      "url": "https://vk.ru/wall-29982701_10428",
-      "text": "С праздником Введения во храм Пресвятой Богородицы!",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-9.userapi.com/s/v1/ig2/DqCL7QHz6a1NzqhWrrqDCs4SxybconP_B5cQpY0EcEVqFOXJP32pvNokbZDgAaDloHIWXabnyGPvetU1RpJrpcxL93ekUg.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640,720x720,952x952&from=bu&u=2jlVrrPbdQhsr88JHmmdYMl9f0XQ_mkxRoGxb-YqDH0&cs=952x0",
-          "width": 952,
-          "height": 952,
-          "type": "y"
         }
       ],
       "photos_count": 1,
