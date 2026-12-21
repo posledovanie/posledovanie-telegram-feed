@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-21T01:38:54.694498+00:00",
+  "updated": "2026-12-21T03:00:16.820541+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10459,
+      "owner_id": -29982701,
+      "date": 1797821477,
+      "date_iso": "2026-12-21T02:51:17+00:00",
+      "url": "https://vk.ru/wall-29982701_10459",
+      "text": "19.01.27 н.ст. / 06.01.27 ст.ст. Вто́рник 34-й седми́цы по Пятидеся́тнице. Свято́е Богоявле́ние. Креще́ние Го́спода Бо́га и Спа́са на́шего Иису́са Христа́.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-83.userapi.com/s/v1/ig2/fTojqMHNwxs_tnC1BpVnvEBbjznGDMVQXVH7N2WaUZriZEZKci6WX-US3QFS-1Ai-SKGwHWNx6GOIcLLc2Dy6871.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=TtuhmhRKv8WbHv9p_UtdFqdnayQr5-D7-ivE-dAtsZ4&cs=1546x0",
+          "width": 1546,
+          "height": 900,
+          "type": "w"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10457,
       "owner_id": -29982701,
@@ -184,27 +205,6 @@
       "photos": [
         {
           "url": "https://sun9-85.userapi.com/s/v1/ig2/2gOiMKXZ5_vgnN85wv5LrIkJ-rdiYiOAFj3o02MOirKCiEobGrW6zTKmZcCTIW7Yf0W3F8eORNtaJ2RW9h5Oz-iXPXVdzg.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=7M1cOmjMMA_pb6SpsafThv3XIqCv8byqkmDYu8lHIPU&cs=1546x0",
-          "width": 1546,
-          "height": 900,
-          "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
-      ]
-    },
-    {
-      "id": 10431,
-      "owner_id": -29982701,
-      "date": 1796387685,
-      "date_iso": "2026-12-04T12:34:45+00:00",
-      "url": "https://vk.ru/wall-29982701_10431",
-      "text": "07.01.27 н.ст. / 25.12.26 ст.ст. Четве́рг 32-й седми́цы по Пятидеся́тнице. Рождество́ Го́спода и Бо́га и Спа́са на́шего Иису́са Христа́.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-9.userapi.com/s/v1/ig2/O_th9DCHIi0kX8_YeTa_2DEapt4vgz6nYiLBFMKLNrEnjFxSxeylAKKECvY68vR7fgnyKQ-0c-RRxtfiUzeeF8M6.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=as40a6SJn-WNwFdKtHCeskTMmS_9biBSCkn01ZEvTxs&cs=1546x0",
           "width": 1546,
           "height": 900,
           "type": "w"
