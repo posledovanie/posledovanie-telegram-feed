@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-21T04:03:47.179771+00:00",
+  "updated": "2026-12-21T05:09:35.574518+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10463,
+      "owner_id": -29982701,
+      "date": 1797827374,
+      "date_iso": "2026-12-21T04:29:34+00:00",
+      "url": "https://vk.ru/wall-29982701_10463",
+      "text": "24.01.27 н.ст. / 11.01.27 ст.ст. Неде́ля 34-я по Пятидеся́тнице, по Богоявле́нии. Попра́зднство Богоявле́ния. Прп. Феодо́сия Вели́кого. Глас 1.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-67.userapi.com/s/v1/ig2/5X9dgAGi6EKkwNhQR1R6EVWXLmBK1fEGLGU1PSGIAv56rl4KA_rpqehI9_W-x1YF09b2FKkZ8HPbd3A6-MMQ2pRLsMoHVQ.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=zOIIROqLya1U49NwrPjqL7S5AqsJGBUVZ4GvKAQh_ug&cs=1546x0",
+          "width": 1546,
+          "height": 900,
+          "type": "w"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10461,
       "owner_id": -29982701,
@@ -191,28 +212,6 @@
       "photos_count": 1,
       "attachment_types": [
         "photo"
-      ]
-    },
-    {
-      "id": 10436,
-      "owner_id": -29982701,
-      "date": 1796396823,
-      "date_iso": "2026-12-04T15:07:03+00:00",
-      "url": "https://vk.ru/wall-29982701_10436",
-      "text": "Небольшая просьбочка:\nОтметьте, пожалуйста, какими источниками проекта Последование богослужений наряду вы пользуетесь. Можно отметить несколько вариантов.",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-48.userapi.com/s/v1/ig2/1nC4KwLN_hzw1cTaU-1JaRAqs7ST1DZ8pha96p-2hLEtqu2QtmAl_Ghj6nQYqtKE98PlKvsNxn9bD1b1ZR5hCRnvbeWrLQ.jpg?quality=95&crop=277,0,1365,768&as=32x18,48x27,72x40,108x61,160x90,240x135,360x203,480x270,540x304,640x360,720x405,1080x608,1280x720,1365x768&from=bu&u=TQnqZNRvagp5bg2YhbMelmpCslTaaoBJXM6QTSYqWls&cs=1365x0",
-          "width": 1365,
-          "height": 768,
-          "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo",
-        "poll"
       ]
     }
   ]
