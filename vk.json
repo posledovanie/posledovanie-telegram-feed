@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-21T03:00:16.820541+00:00",
+  "updated": "2026-12-21T04:03:47.179771+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10461,
+      "owner_id": -29982701,
+      "date": 1797822967,
+      "date_iso": "2026-12-21T03:16:07+00:00",
+      "url": "https://vk.ru/wall-29982701_10461",
+      "text": "23.01.27 н.ст. / 10.01.27 ст.ст. Часы́ и Литурги́я суббо́ты 34-й седми́цы по Пятидеся́тнице, по Богоявле́нии. Свт. Феофа́на, Затво́рника Вы́шенского.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-50.userapi.com/s/v1/ig2/8ACgRFWQY84ggq2S7bjbmZXfMc2nQgPQhOouPn82hiptnDozCYarvwKAtGM8GfXn1jIJ54W53Y8kRGQgXY2Y7i5s.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=QPzKddcLKCNRAqk0yZEaADXYvRCZGzgILsIJpDpP96U&cs=1546x0",
+          "width": 1546,
+          "height": 900,
+          "type": "w"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10459,
       "owner_id": -29982701,
@@ -192,27 +213,6 @@
       "attachment_types": [
         "photo",
         "poll"
-      ]
-    },
-    {
-      "id": 10433,
-      "owner_id": -29982701,
-      "date": 1796392796,
-      "date_iso": "2026-12-04T13:59:56+00:00",
-      "url": "https://vk.ru/wall-29982701_10433",
-      "text": "Ве́чер 07.01.27 н.ст. / 25.12.26 ст.ст. Вели́кая Рожде́ственская вече́рня.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-85.userapi.com/s/v1/ig2/2gOiMKXZ5_vgnN85wv5LrIkJ-rdiYiOAFj3o02MOirKCiEobGrW6zTKmZcCTIW7Yf0W3F8eORNtaJ2RW9h5Oz-iXPXVdzg.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=7M1cOmjMMA_pb6SpsafThv3XIqCv8byqkmDYu8lHIPU&cs=1546x0",
-          "width": 1546,
-          "height": 900,
-          "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
       ]
     }
   ]
