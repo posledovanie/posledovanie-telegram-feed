@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-23T14:10:52.931320+00:00",
+  "updated": "2026-12-23T15:02:11.243284+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10479,
+      "owner_id": -29982701,
+      "date": 1798035229,
+      "date_iso": "2026-12-23T14:13:49+00:00",
+      "url": "https://vk.ru/wall-29982701_10479",
+      "text": "Простите ...\nИсправленные файлы уже тут:\n[#alias|vk.ru/wall-29982701_10459?...|https://vk.ru/wall-29982701_10459?reply=10478]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-7.userapi.com/s/v1/ig2/MmuG4H5DhuQV5IBYd6E5AYKZBKpn_t-_Du3UEpAW-4yMpohqu5OGPIp7ilp3oO4GCs1I1nr-NPI1jhO5rG3VqSflhGgxjQ.jpg?quality=95&crop=0,0,621,737&as=32x38,48x57,72x85,108x128,160x190,240x285,360x427,480x570,540x641,621x737&from=bu&u=joz-3KoazR2H2sD3AcVvcleiTnRh98hcAR5fTSMj31A&cs=621x0",
+          "width": 621,
+          "height": 737,
+          "type": "y"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10471,
       "owner_id": -29982701,
@@ -186,27 +207,6 @@
           "width": 1546,
           "height": 900,
           "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
-      ]
-    },
-    {
-      "id": 10443,
-      "owner_id": -29982701,
-      "date": 1796829418,
-      "date_iso": "2026-12-09T15:16:58+00:00",
-      "url": "https://vk.ru/wall-29982701_10443",
-      "text": "Исправленные файлы тут: [#alias|vk.ru/wall-29982701_10387|https://vk.ru/wall-29982701_10387]",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-68.userapi.com/s/v1/ig2/pdqY3xxLksLPyvQAd-DBS__IsKJXFizdpY44od5IfJz6vJHj1lNwpNN3Eg-QuYabTGcc-Jqzxl5Sp9EKGqq3nH5i.jpg?quality=95&crop=0,0,430,453&as=32x34,48x51,72x76,108x114,160x169,240x253,360x379,430x453&from=bu&u=gaDtssHAalPGKyoDXkQWLA0UQIUE9_l8mxTvk8WqlRw&cs=430x0",
-          "width": 430,
-          "height": 453,
-          "type": "y"
         }
       ],
       "photos_count": 1,
