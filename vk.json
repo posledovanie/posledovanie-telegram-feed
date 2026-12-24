@@ -1,9 +1,30 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-24T14:58:50.328410+00:00",
+  "updated": "2026-12-24T15:57:33.502559+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10481,
+      "owner_id": -29982701,
+      "date": 1798125839,
+      "date_iso": "2026-12-24T15:23:59+00:00",
+      "url": "https://vk.ru/wall-29982701_10481",
+      "text": "Моле́бное пе́ние на новоле́тие.\n[#alias|последование.рф/treby/|https://последование.рф/treby/]\n#Таинства_чины О рубрике: [#alias|vk.com/@posledovanie-tainst...|vk.com/@posledovanie-tainstva-chiny]\n__________\n🪪 Визитка [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-38.userapi.com/s/v1/ig2/Am793fDCUMnFgh7qvA4wLtypiMvnJEvNmgGH_O8HTJzmBn2SM9vv468dJqXFbc4ak7XIeuAFGxO_SpDFNunLLAwd.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=QS0PPqedGcZbF6Ou68CN8TjUrKUez458e2L5yVhvwx8&cs=1546x0",
+          "width": 1546,
+          "height": 900,
+          "type": "w"
+        }
+      ],
+      "photos_count": 1,
+      "attachment_types": [
+        "photo"
+      ]
+    },
     {
       "id": 10479,
       "owner_id": -29982701,
@@ -183,27 +204,6 @@
       "photos": [
         {
           "url": "https://sun9-8.userapi.com/s/v1/ig2/NR2JpPfWwnK6Iqbeh300XM6b-XyRKPZrtXmB9cysfxspoym-dfIu9VbojUH30iWhjqr_e-dSR773dadGHLqBt67Y.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=1VSA5fiqcmmK1TcziHfu1wutk_eA54W-gZgo9RnzRjI&cs=1546x0",
-          "width": 1546,
-          "height": 900,
-          "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
-      ]
-    },
-    {
-      "id": 10444,
-      "owner_id": -29982701,
-      "date": 1796918536,
-      "date_iso": "2026-12-10T16:02:16+00:00",
-      "url": "https://vk.ru/wall-29982701_10444",
-      "text": "14.01.27 н.ст. / 01.01.27 ст.ст. Четве́рг 33-й седми́цы по Пятидеся́тнице. Обре́зание Госпо́дне. Свт. Васи́лия Вели́кого, архиепи́скопа Кесари́и Каппадоки́йской.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-61.userapi.com/s/v1/ig2/UfgbKnqBG0b6eZGflRDvwrFqnjT3GJLcSp3L-AhvKuaPG-Lr50D-r4xkRaVCKKqRMxm1hjBPLbLAPK6mKP5q2u31.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=nlzSj7VfC9Nq8hIvIRInbmmNvt7SCtlvJ80v98cvAhQ&cs=1546x0",
           "width": 1546,
           "height": 900,
           "type": "w"
