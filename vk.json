@@ -1,9 +1,37 @@
 {
   "source": "VK",
   "source_url": "https://vk.ru/posledovanie",
-  "updated": "2026-12-26T03:55:44.279269+00:00",
+  "updated": "2026-12-26T04:56:19.201718+00:00",
   "posts_count": 10,
   "posts": [
+    {
+      "id": 10483,
+      "owner_id": -29982701,
+      "date": 1798258478,
+      "date_iso": "2026-12-26T04:14:38+00:00",
+      "url": "https://vk.ru/wall-29982701_10483",
+      "text": "Друзья, после произошедшего обновления сайта требуется полное обновление мобильного приложения. \n\nПриложение планируется к обновлению ближе к концу года. До того, почтительно прошу пользоваться сайтом и иными источниками, в частности каналом и чатом, в которых также выкладываю файлы со службами",
+      "has_text": true,
+      "photos": [
+        {
+          "url": "https://sun9-48.userapi.com/s/v1/ig2/DakG-TXQYDVYizBDR0Pmp-ilNWTKRFsjuBtZba3Ocx8I8tWFnuToCyZI_OPqrrr9My1i_LGjjSeHQ8vm6oWHNOJmTU-vkw.jpg?quality=95&as=32x16,48x24,72x36,108x54,160x80,240x120,360x180,480x240,540x270,640x320,720x360,849x425&from=bu&u=rzqQzvPDiRuRLyjQv_gZEujW6MLniqmZ_YUNeKpvhrA&cs=849x0",
+          "width": 849,
+          "height": 425,
+          "type": "y"
+        },
+        {
+          "url": "https://sun9-8.userapi.com/s/v1/ig2/xKnKk3l9JepxttJBZ09JrEcd9eVz7yKv9S1JcDTltXUMTFcI9I1VkTV9i1nLyM3BhmsN1BFLr7J9wgjkMImIB-S_.jpg?quality=95&as=32x32,48x48,72x72,108x108,160x160,240x240,360x360,480x480,540x540,640x640&from=bu&u=Mhsqh90fT-yL75fyJ5pSQRdoiaoF68t7OY6aKhkORXo&cs=640x0",
+          "width": 640,
+          "height": 640,
+          "type": "y"
+        }
+      ],
+      "photos_count": 2,
+      "attachment_types": [
+        "photo",
+        "photo"
+      ]
+    },
     {
       "id": 10481,
       "owner_id": -29982701,
@@ -183,27 +211,6 @@
       "photos": [
         {
           "url": "https://sun9-53.userapi.com/s/v1/ig2/tmdswxBfTI5BYLF2hQaexv7ZGPKuXhAoKfQy3PVA7JGytOtMQE45WJogd1Cn6tARuwyOyKvFU_GEJybX3AMJeyjjTEwExw.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=-vVPXSTnZ6sY4jSe03eb6LvBghKk0oXV07R3-_0r5ZY&cs=1546x0",
-          "width": 1546,
-          "height": 900,
-          "type": "w"
-        }
-      ],
-      "photos_count": 1,
-      "attachment_types": [
-        "photo"
-      ]
-    },
-    {
-      "id": 10446,
-      "owner_id": -29982701,
-      "date": 1797001087,
-      "date_iso": "2026-12-11T14:58:07+00:00",
-      "url": "https://vk.ru/wall-29982701_10446",
-      "text": "16.01.27 н.ст. / 03.01.27 ст.ст. Часы́ и Литурги́я суббо́ты 33-й седми́цы по Пятидеся́тнице, пред Богоявле́нием. Предпра́зднство Богоявле́ния. Прор. Мала́хии. Мч. Горди́я.\n\n[#alias|последование.рф/2027/|https://последование.рф/2027/]\n__________\n🪪 Визитка: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=4]\n🟠 Милостынька на продолжение работы: [#alias|vk.com/im/channels/-2323306...|https://vk.com/im/channels/-232330686?cmid=27]",
-      "has_text": true,
-      "photos": [
-        {
-          "url": "https://sun9-8.userapi.com/s/v1/ig2/NR2JpPfWwnK6Iqbeh300XM6b-XyRKPZrtXmB9cysfxspoym-dfIu9VbojUH30iWhjqr_e-dSR773dadGHLqBt67Y.jpg?quality=95&crop=0,0,1546,900&as=32x19,48x28,72x42,108x63,160x93,240x140,360x210,480x279,540x314,640x373,720x419,1080x629,1280x745,1440x838,1546x900&from=bu&u=1VSA5fiqcmmK1TcziHfu1wutk_eA54W-gZgo9RnzRjI&cs=1546x0",
           "width": 1546,
           "height": 900,
           "type": "w"
