@@ -2,12 +2,13 @@
 import json
 import re
 import sys
+import html
 from datetime import datetime
-from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
+from bs4 import BeautifulSoup
 
 
 # ============================================================
@@ -28,8 +29,8 @@ WIDGET_URL = (
 
 GROUP_ID = -29982701
 GROUP_URL = "https://vk.ru/posledovanie"
-OUTPUT_FILE = Path("vk.json")
 
+OUTPUT_FILE = Path("vk.json")
 TIMEOUT = 40
 
 MONTHS = {
@@ -53,8 +54,7 @@ MONTHS = {
 # ============================================================
 
 def clean_text(value):
-    value = re.sub(r"\s+", " ", value or "")
-    return value.strip()
+    return re.sub(r"\s+", " ", value or "").strip()
 
 
 def parse_date(value):
@@ -70,12 +70,10 @@ def parse_date(value):
         return ""
 
     day = int(match.group(1))
-    month_name = match.group(2)
+    month = MONTHS.get(match.group(2))
     year = int(match.group(3))
     hour = int(match.group(4) or 0)
     minute = int(match.group(5) or 0)
-
-    month = MONTHS.get(month_name)
 
     if not month:
         return ""
@@ -88,195 +86,111 @@ def parse_date(value):
         return ""
 
 
-def extract_photo_urls(style):
-    if not style:
-        return []
+def extract_photo_urls(post, page_url):
+    photos = []
 
-    urls = re.findall(
-        r"background-image\s*:\s*url\(['\"]?(.*?)['\"]?\)",
-        style,
-        flags=re.IGNORECASE,
+    # Фотографии, заданные через CSS background-image
+    for element in post.select("[style]"):
+        style = element.get("style", "")
+
+        matches = re.findall(
+            r"url\(\s*(['\"]?)(.*?)\1\s*\)",
+            style,
+            flags=re.IGNORECASE,
+        )
+
+        for _, raw_url in matches:
+            add_photo(photos, raw_url, page_url)
+
+    # Фотографии через img
+    for element in post.select("img"):
+        for attribute in ("src", "data-src"):
+            raw_url = element.get(attribute)
+
+            if raw_url:
+                add_photo(photos, raw_url, page_url)
+
+    return photos
+
+
+def add_photo(photos, raw_url, page_url):
+    raw_url = html.unescape(raw_url or "").strip().strip("'\"")
+
+    if not raw_url or raw_url.startswith("data:"):
+        return
+
+    full_url = urljoin(page_url, raw_url)
+    parsed = urlparse(full_url)
+
+    if parsed.scheme not in ("http", "https"):
+        return
+
+    if full_url not in photos:
+        photos.append(full_url)
+
+
+# ============================================================
+# ИЗВЛЕЧЕНИЕ ОДНОЙ ПУБЛИКАЦИИ
+# ============================================================
+
+def extract_post(post, page_url):
+
+    date_link = post.select_one("a.wcommunity_post_date")
+
+    if not date_link:
+        return None
+
+    href = date_link.get("href", "").strip()
+
+    if not href:
+        return None
+
+    match = re.search(
+        r"/wall(-?\d+_\d+)",
+        href,
     )
 
-    return [url.strip() for url in urls if url.strip()]
+    if not match:
+        return None
 
+    post_id = match.group(1)
 
-# ============================================================
-# HTML-ПАРСЕР VK
-# ============================================================
+    post_url = urljoin(page_url, href)
 
-class VKWidgetParser(HTMLParser):
+    date_text = clean_text(
+        date_link.get_text(" ", strip=True)
+    )
 
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
+    text_block = post.select_one(
+        "div.wall_post_text, [data-testid='wall_post_text']"
+    )
 
-        self.posts = []
-        self.current = None
+    text = ""
 
-        self.post_depth = 0
-        self.text_depth = 0
-        self.date_depth = 0
+    if text_block:
+        text = clean_text(
+            text_block.get_text(" ", strip=True)
+        )
 
-        self.date_buffer = []
-        self.text_buffer = []
+    photos = extract_photo_urls(post, page_url)
 
-    def handle_starttag(self, tag, attrs):
+    attachment_types = []
 
-        attrs = dict(attrs)
-        classes = attrs.get("class", "").split()
+    if photos:
+        attachment_types.append("photo")
 
-        # Начало публикации
-        if self.current is None and "wcommunity_post" in classes:
-            self.current = {
-                "id": "",
-                "owner_id": GROUP_ID,
-                "date": "",
-                "date_iso": "",
-                "url": "",
-                "text": "",
-                "has_text": False,
-                "photos": [],
-                "photos_count": 0,
-                "attachment_types": [],
-            }
-
-            self.post_depth = 1
-            self.text_depth = 0
-            self.date_depth = 0
-            self.date_buffer = []
-            self.text_buffer = []
-            return
-
-        if self.current is None:
-            return
-
-        if self.post_depth:
-            self.post_depth += 1
-
-        # Дата и ссылка публикации
-        if tag == "a" and "wcommunity_post_date" in classes:
-
-            href = attrs.get("href", "")
-
-            self.current["url"] = urljoin(
-                "https://vk.ru/",
-                href.lstrip("/")
-            )
-
-            match = re.search(
-                r"/wall(-?\d+_\d+)",
-                href
-            )
-
-            if match:
-                self.current["id"] = match.group(1)
-
-            self.date_depth = 1
-            self.date_buffer = []
-
-        elif self.date_depth:
-            self.date_depth += 1
-
-        # Текст публикации
-        if tag == "div" and (
-            "wall_post_text" in classes
-            or attrs.get("data-testid") == "wall_post_text"
-        ):
-            self.text_depth = 1
-            self.text_buffer = []
-
-        elif self.text_depth:
-            self.text_depth += 1
-
-        # Фотографии из CSS background-image
-        style = attrs.get("style", "")
-
-        for url in extract_photo_urls(style):
-            full_url = urljoin("https://vk.ru/", url)
-
-            if full_url not in self.current["photos"]:
-                self.current["photos"].append(full_url)
-
-        # Фотографии через img
-        if tag == "img":
-            src = attrs.get("src", "")
-
-            if src:
-                full_url = urljoin("https://vk.ru/", src)
-
-                if full_url not in self.current["photos"]:
-                    self.current["photos"].append(full_url)
-
-    def handle_data(self, data):
-
-        if self.current is None:
-            return
-
-        if self.date_depth:
-            self.date_buffer.append(data)
-
-        if self.text_depth:
-            self.text_buffer.append(data)
-
-    def handle_endtag(self, tag):
-
-        if self.current is None:
-            return
-
-        # Завершение даты
-        if self.date_depth:
-            self.date_depth -= 1
-
-            if self.date_depth == 0:
-                date_text = clean_text(
-                    "".join(self.date_buffer)
-                )
-
-                self.current["date"] = date_text
-                self.current["date_iso"] = parse_date(
-                    date_text
-                )
-
-        # Завершение текста
-        if self.text_depth:
-            self.text_depth -= 1
-
-            if self.text_depth == 0:
-                self.current["text"] = clean_text(
-                    "".join(self.text_buffer)
-                )
-
-        # Завершение публикации
-        if self.post_depth:
-            self.post_depth -= 1
-
-            if self.post_depth == 0:
-                self.finish_post()
-
-    def finish_post(self):
-
-        post = self.current
-
-        if not post:
-            return
-
-        post["has_text"] = bool(post["text"])
-        post["photos_count"] = len(post["photos"])
-
-        attachment_types = []
-
-        if post["photos"]:
-            attachment_types.append("photo")
-
-        post["attachment_types"] = attachment_types
-
-        if post["id"] and post["url"]:
-            self.posts.append(post)
-
-        self.current = None
-        self.post_depth = 0
-        self.text_depth = 0
-        self.date_depth = 0
+    return {
+        "id": post_id,
+        "owner_id": GROUP_ID,
+        "date": date_text,
+        "date_iso": parse_date(date_text),
+        "url": post_url,
+        "text": text,
+        "has_text": bool(text),
+        "photos": photos,
+        "photos_count": len(photos),
+        "attachment_types": attachment_types,
+    }
 
 
 # ============================================================
@@ -299,44 +213,92 @@ def download_posts():
         "Referer": GROUP_URL,
     }
 
-    response = requests.get(
+    session = requests.Session()
+    session.headers.update(headers)
+
+    print("Запрашиваю VK Community Widget...")
+
+    response = session.get(
         WIDGET_URL,
-        headers=headers,
         timeout=TIMEOUT,
     )
 
     response.raise_for_status()
-    response.encoding = response.apparent_encoding or "utf-8"
 
-    html = response.text
+    html_content = response.text
 
-    if not html.strip():
+    if not html_content.strip():
         raise RuntimeError("VK вернул пустую страницу.")
 
     if (
         "challenge.html" in response.url
-        or "Проверяем, что вы не робот" in html
+        or "Проверяем, что вы не робот" in html_content
+        or "captcha" in html_content.lower()
     ):
         raise RuntimeError(
-            "VK показал проверку на робота. "
-            "vk.json не будет изменён."
-        )
-
-    parser = VKWidgetParser()
-    parser.feed(html)
-    parser.close()
-
-    # Сохраняем ВСЕ публикации первой порции.
-    posts = parser.posts
-
-    if not posts:
-        raise RuntimeError(
-            "В первой порции не обнаружены публикации. "
-            "Возможно, VK изменил разметку виджета. "
+            "VK вернул страницу проверки. "
             "Существующий vk.json сохранён."
         )
 
-    return posts
+    print("HTTP:", response.status_code)
+    print("Размер ответа:", len(html_content), "символов")
+
+    soup = BeautifulSoup(
+        html_content,
+        "lxml",
+    )
+
+    # Ищем все публикации в первоначальной выдаче.
+    all_posts = soup.select(".wcommunity_post")
+
+    print("Найдено блоков публикаций:", len(all_posts))
+
+    if not all_posts:
+        if "wcommunity_post" not in html_content:
+            raise RuntimeError(
+                "В ответе VK отсутствует разметка wcommunity_post. "
+                "Возможно, VK вернул другую страницу или изменил виджет. "
+                "Существующий vk.json сохранён."
+            )
+
+        raise RuntimeError(
+            "Разметка публикаций обнаружена, "
+            "но блоки публикаций не удалось разобрать. "
+            "Существующий vk.json сохранён."
+        )
+
+    collected_posts = []
+    seen_ids = set()
+
+    for block in all_posts:
+
+        post = extract_post(
+            block,
+            response.url,
+        )
+
+        if not post:
+            continue
+
+        if post["id"] in seen_ids:
+            continue
+
+        seen_ids.add(post["id"])
+        collected_posts.append(post)
+
+    if not collected_posts:
+        raise RuntimeError(
+            "Блоки публикаций найдены, "
+            "но не удалось извлечь ни одной записи. "
+            "Существующий vk.json сохранён."
+        )
+
+    print(
+        "Успешно извлечено публикаций:",
+        len(collected_posts),
+    )
+
+    return collected_posts
 
 
 # ============================================================
@@ -390,7 +352,7 @@ def main():
         save_json(posts)
 
         print(
-            f"Готово: сохранено публикаций — {len(posts)}"
+            f"Готово! Сохранено публикаций: {len(posts)}"
         )
 
         for post in posts:
