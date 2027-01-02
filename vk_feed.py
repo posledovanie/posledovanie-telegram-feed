@@ -41,6 +41,29 @@ response.raise_for_status()
 
 html = response.text
 
+print("\n--- ДОПОЛНИТЕЛЬНАЯ ПРОВЕРКА VK ---")
+
+for term in [
+    "payload",
+    "owner_id",
+    "wall-29982701",
+    "posledovanie",
+    "post_type",
+    '"items"',
+    '"text"'
+]:
+    positions = [
+        m.start()
+        for m in re.finditer(re.escape(term), html, re.IGNORECASE)
+    ]
+
+    print(f"\n{term}: найдено {len(positions)}")
+
+    for pos in positions[:2]:
+        print(html[max(0, pos - 250):pos + 500])
+
+print("\n--- КОНЕЦ ПРОВЕРКИ ---\n")
+
 print("HTTP статус:", response.status_code)
 print("Итоговый адрес:", response.url)
 print("Размер страницы:", len(html), "символов")
