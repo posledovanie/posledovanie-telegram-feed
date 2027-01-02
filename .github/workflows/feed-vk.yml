@@ -23,20 +23,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install packages
+      - name: Install Playwright
         run: |
-          pip install requests
+          pip install playwright
+          python -m playwright install --with-deps chromium
 
-      - name: Generate VK feed
-        env:
-          VK_TOKEN: ${{ secrets.VK_TOKEN }}
+      - name: Diagnose VK wall
         run: |
           python vk_feed.py
-
-      - name: Save vk.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vk.json
-          git diff --cached --quiet || git commit -m "Update VK feed"
-          git push
