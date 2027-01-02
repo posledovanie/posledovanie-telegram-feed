@@ -1,0 +1,91 @@
+
+name: Test VK Virtual Browser
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Chromium and Playwright
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          sudo apt-get install -y xvfb
+
+      - name: Open VK widget in graphical browser
+        run: |
+          xvfb-run -a python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import time
+
+          url = "https://vk.ru/widget_community.php?app=0&width=1060px&gid=29982701&mode=2&color1=fbf8ee&color2=ba8b25&color3=ba8b25&height=1500"
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(
+                  headless=False,
+                  args=["--no-sandbox", "--disable-dev-shm-usage"]
+              )
+
+              page = browser.new_page(
+                  viewport={"width": 1400, "height": 1100},
+                  locale="ru-RU"
+              )
+
+              print("Открываю виджет VK...")
+              page.goto(url, wait_until="domcontentloaded", timeout=90000)
+
+              print("Жду загрузки публикаций...")
+              time.sleep(25)
+
+              page.screenshot(
+                  path="vk-browser-screenshot.png",
+                  full_page=True
+              )
+
+              html = page.content()
+
+              with open("vk-browser-page.html", "w", encoding="utf-8") as f:
+                  f.write(html)
+
+              posts = page.locator(".wcommunity_post").count()
+              title = page.title()
+              body = page.locator("body").inner_text()[:2500]
+
+              print("--------------------------------")
+              print("ЗАГОЛОВОК:", title)
+              print("НАЙДЕНО ПУБЛИКАЦИЙ:", posts)
+              print("ТЕКСТ СТРАНИЦЫ:")
+              print(body)
+              print("--------------------------------")
+
+              if posts:
+                  print("УСПЕХ: публикации обнаружены!")
+              else:
+                  print("Публикации не обнаружены. Проверяем HTML и скриншот.")
+
+              browser.close()
+          PY
+
+      - name: Upload browser screenshots and HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vk-browser-test
+          path: |
+            vk-browser-screenshot.png
+            vk-browser-page.html
+          if-no-files-found: warn
