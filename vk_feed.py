@@ -41,6 +41,26 @@ response.raise_for_status()
 
 html = response.text
 
+print("HTTP статус:", response.status_code)
+print("Итоговый адрес:", response.url)
+print("Размер страницы:", len(html), "символов")
+
+for marker in [
+    "post_type",
+    "owner_id",
+    "wall",
+    "feed",
+    "payload",
+    "__INITIAL_STATE__"
+]:
+    print(
+        f"Найдено '{marker}':",
+        html.count(marker)
+    )
+
+print("Начало полученной страницы:")
+print(html[:1500])
+
 decoder = json.JSONDecoder()
 
 found = {}
