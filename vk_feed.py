@@ -41,6 +41,17 @@ response.raise_for_status()
 
 html = response.text
 
+print("\n--- API-МЕТОДЫ VK ---")
+
+methods = sorted(set(
+    re.findall(r'"method"\s*:\s*"([^"]+)"', html)
+))
+
+for method in methods:
+    print(method)
+
+print("--- КОНЕЦ СПИСКА ---\n")
+
 print("\n--- ДОПОЛНИТЕЛЬНАЯ ПРОВЕРКА VK ---")
 
 for term in [
