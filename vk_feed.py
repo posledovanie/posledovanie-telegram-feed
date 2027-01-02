@@ -1,224 +1,124 @@
 
-import os
-import json
-import requests
-from datetime import datetime, timezone
+import asyncio
+from playwright.async_api import async_playwright
 
-# =========================
-# НАСТРОЙКИ
-# =========================
-
-VK_TOKEN = os.getenv("VK_TOKEN")
-OWNER_ID = -29982701
 GROUP_URL = "https://vk.ru/posledovanie"
-API_VERSION = "5.293"
-TARGET_POSTS = 10
-
-OUTPUT_FILE = "vk.json"
 
 
-# =========================
-# ПОЛУЧЕНИЕ ЗАПИСЕЙ VK
-# =========================
-
-def get_wall_posts():
-
-    if not VK_TOKEN:
-        raise RuntimeError(
-            "Не найден VK_TOKEN. "
-            "Проверь секрет в настройках GitHub."
+async def main():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(
+            headless=True,
+            args=["--no-sandbox"]
         )
 
-    print("Получаем записи через VK API...")
-
-    response = requests.get(
-        "https://api.vk.com/method/wall.get",
-        params={
-            "owner_id": OWNER_ID,
-            "count": TARGET_POSTS,
-            "filter": "all",
-            "access_token": VK_TOKEN,
-            "v": API_VERSION
-        },
-        timeout=30
-    )
-
-    response.raise_for_status()
-    data = response.json()
-
-    if "error" in data:
-        error = data["error"]
-        raise RuntimeError(
-            f"Ошибка VK API {error.get('error_code')}: "
-            f"{error.get('error_msg')}"
+        page = await browser.new_page(
+            viewport={"width": 1365, "height": 1000},
+            locale="ru-RU"
         )
 
-    result = data.get("response")
-
-    if not isinstance(result, dict):
-        raise RuntimeError(
-            "VK API вернул неожиданный ответ."
+        print("Открываем страницу VK...")
+        await page.goto(
+            GROUP_URL,
+            wait_until="domcontentloaded",
+            timeout=90000
         )
 
-    posts = result.get("items", [])
+        await page.wait_for_timeout(10000)
 
-    if not posts:
-        raise RuntimeError(
-            "VK API не вернул ни одной записи. "
-            "Существующий vk.json оставлен без изменений."
-        )
+        for step in range(8):
+            print(f"Прокрутка {step + 1}/8")
 
-    print(f"Получено записей: {len(posts)}")
-
-    return posts
-
-
-# =========================
-# ИЗВЛЕЧЕНИЕ ФОТОГРАФИЙ
-# =========================
-
-def get_photo_url(photo):
-
-    sizes = photo.get("sizes", [])
-
-    if sizes:
-        best = max(
-            sizes,
-            key=lambda item: (
-                item.get("width", 0) *
-                item.get("height", 0)
+            await page.evaluate(
+                "window.scrollTo(0, document.body.scrollHeight)"
             )
-        )
 
-        return best.get("url")
+            await page.wait_for_timeout(3000)
 
-    orig_photo = photo.get("orig_photo", {})
+            # Пробуем закрыть окно авторизации
+            close_selectors = [
+                'button[aria-label="Закрыть"]',
+                'button[aria-label="Close"]',
+                '[data-testid="modal-close"]',
+                '.vkuiModalDismissButton',
+                '.Modal__close'
+            ]
 
-    if orig_photo.get("url"):
-        return orig_photo["url"]
+            for selector in close_selectors:
+                try:
+                    button = page.locator(selector).first
+                    if await button.is_visible(timeout=300):
+                        await button.click(timeout=1000)
+                        print("Закрыто всплывающее окно.")
+                        break
+                except Exception:
+                    pass
 
-    return photo.get("url")
+        print("\n========== ДИАГНОСТИКА СТЕНЫ ==========")
 
+        result = await page.evaluate("""() => {
+            const found = [];
+            const seen = new Set();
 
-def extract_attachments(post):
+            const elements = document.querySelectorAll(
+                '[id], [data-post-id], .wall_item, .post'
+            );
 
-    photos = []
-    attachment_types = []
+            for (const el of elements) {
+                const id = el.id || '';
+                const cls = typeof el.className === 'string'
+                    ? el.className
+                    : '';
 
-    for attachment in post.get("attachments", []):
+                const text = (el.innerText || '')
+                    .replace(/\\s+/g, ' ')
+                    .trim();
 
-        attachment_type = attachment.get("type")
+                const looksLikePost =
+                    /post[-_]?-?\\d+_\\d+/.test(id) ||
+                    el.hasAttribute('data-post-id') ||
+                    /wall_item|post_item|wall_post/i.test(cls);
 
-        if attachment_type:
-            attachment_types.append(attachment_type)
+                if (!looksLikePost || seen.has(el)) continue;
+                seen.add(el);
 
-        if attachment_type == "photo":
+                found.push({
+                    id: id,
+                    class: cls.substring(0, 250),
+                    text: text.substring(0, 500),
+                    html: el.outerHTML.substring(0, 1800)
+                });
+            }
 
-            photo = attachment.get("photo", {})
-            url = get_photo_url(photo)
+            return {
+                title: document.title,
+                url: location.href,
+                bodyText: (document.body.innerText || '')
+                    .replace(/\\s+/g, ' ')
+                    .substring(0, 3000),
+                candidates: found.slice(0, 20)
+            };
+        }""")
 
-            if url:
-                photos.append(url)
+        print("\nЗаголовок:", result["title"])
+        print("Адрес:", result["url"])
+        print("\nТекст страницы:")
+        print(result["bodyText"])
 
-    return photos, attachment_types
+        print("\nНайдено возможных карточек:")
+        print(len(result["candidates"]))
 
+        for index, item in enumerate(result["candidates"], 1):
+            print(f"\n--- КАРТОЧКА {index} ---")
+            print("ID:", item["id"])
+            print("CLASS:", item["class"])
+            print("TEXT:", item["text"])
+            print("HTML:", item["html"])
 
-# =========================
-# ПОДГОТОВКА ЗАПИСЕЙ
-# =========================
+        print("\n========== КОНЕЦ ДИАГНОСТИКИ ==========")
 
-def prepare_posts(raw_posts):
-
-    posts = []
-
-    for post in raw_posts:
-
-        post_id = post.get("id")
-        owner_id = post.get("owner_id", OWNER_ID)
-
-        if not post_id:
-            continue
-
-        timestamp = post.get("date", 0)
-
-        date_iso = (
-            datetime.fromtimestamp(
-                timestamp,
-                tz=timezone.utc
-            ).isoformat()
-            if timestamp else None
-        )
-
-        photos, attachment_types = extract_attachments(post)
-
-        text = post.get("text", "") or ""
-
-        posts.append({
-            "id": post_id,
-            "owner_id": owner_id,
-            "date": timestamp,
-            "date_iso": date_iso,
-            "url": f"https://vk.ru/wall{owner_id}_{post_id}",
-            "text": text,
-            "has_text": bool(text.strip()),
-            "photos": photos,
-            "photos_count": len(photos),
-            "attachment_types": attachment_types
-        })
-
-    if not posts:
-        raise RuntimeError(
-            "Не удалось подготовить записи VK. "
-            "Файл vk.json не будет перезаписан."
-        )
-
-    return posts
-
-
-# =========================
-# СОХРАНЕНИЕ JSON
-# =========================
-
-def save_feed(posts):
-
-    feed = {
-        "source": "VK",
-        "source_url": GROUP_URL,
-        "updated": datetime.now(
-            timezone.utc
-        ).isoformat(),
-        "posts_count": len(posts),
-        "posts": posts
-    }
-
-    with open(
-        OUTPUT_FILE,
-        "w",
-        encoding="utf-8"
-    ) as file:
-
-        json.dump(
-            feed,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
-
-    print(
-        f"Готово! Сохранено записей: {len(posts)}"
-    )
-
-
-# =========================
-# ЗАПУСК
-# =========================
-
-def main():
-
-    raw_posts = get_wall_posts()
-    posts = prepare_posts(raw_posts)
-    save_feed(posts)
+        await browser.close()
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
