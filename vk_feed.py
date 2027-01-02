@@ -2,36 +2,24 @@
 import json
 import re
 import sys
-import html
+import time
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin
 
-import requests
 from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
-
-# ============================================================
-# НАСТРОЙКИ
-# ============================================================
 
 WIDGET_URL = (
     "https://vk.ru/widget_community.php"
-    "?app=0"
-    "&width=1060px"
-    "&gid=29982701"
-    "&mode=2"
-    "&color1=fbf8ee"
-    "&color2=ba8b25"
-    "&color3=ba8b25"
-    "&height=1500"
+    "?app=0&width=1060px&gid=29982701&mode=2"
+    "&color1=fbf8ee&color2=ba8b25&color3=ba8b25&height=1500"
 )
 
-GROUP_ID = -29982701
-GROUP_URL = "https://vk.ru/posledovanie"
-
 OUTPUT_FILE = Path("vk.json")
-TIMEOUT = 40
+HTML_DEBUG_FILE = Path("vk-browser-page.html")
+SCREENSHOT_FILE = Path("vk-browser-screenshot.png")
 
 MONTHS = {
     "января": 1,
@@ -49,328 +37,218 @@ MONTHS = {
 }
 
 
-# ============================================================
-# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-# ============================================================
-
-def clean_text(value):
-    return re.sub(r"\s+", " ", value or "").strip()
-
-
 def parse_date(value):
-    value = clean_text(value).lower()
+    """Преобразует дату VK в ISO-формат."""
+    if not value:
+        return None
+
+    value = " ".join(value.replace("\xa0", " ").split())
 
     match = re.search(
-        r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})"
-        r"(?:\s+в\s+(\d{1,2}):(\d{2}))?",
+        r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})\s+в\s+(\d{1,2}):(\d{1,2})",
         value,
+        re.IGNORECASE,
     )
 
     if not match:
-        return ""
+        return None
 
-    day = int(match.group(1))
-    month = MONTHS.get(match.group(2))
-    year = int(match.group(3))
-    hour = int(match.group(4) or 0)
-    minute = int(match.group(5) or 0)
+    day, month_name, year, hour, minute = match.groups()
+    month = MONTHS.get(month_name.lower())
 
     if not month:
-        return ""
+        return None
 
     try:
-        return datetime(
-            year, month, day, hour, minute
-        ).isoformat(timespec="seconds")
+        result = datetime(
+            int(year),
+            month,
+            int(day),
+            int(hour),
+            int(minute),
+        )
+        return result.isoformat()
     except ValueError:
-        return ""
+        return None
 
 
-def extract_photo_urls(post, page_url):
+def extract_photos(post):
+    """Собирает изображения из публикации."""
     photos = []
 
-    # Фотографии, заданные через CSS background-image
+    def add_photo(url):
+        if not url:
+            return
+
+        url = url.strip().strip("\"'")
+        if url.startswith("//"):
+            url = "https:" + url
+        elif url.startswith("/"):
+            url = urljoin("https://vk.ru", url)
+
+        if url.startswith("http") and url not in photos:
+            photos.append(url)
+
     for element in post.select("[style]"):
         style = element.get("style", "")
-
-        matches = re.findall(
-            r"url\(\s*(['\"]?)(.*?)\1\s*\)",
+        for match in re.findall(
+            r"background-image\s*:\s*url\((.*?)\)",
             style,
-            flags=re.IGNORECASE,
-        )
+            re.IGNORECASE,
+        ):
+            add_photo(match)
 
-        for _, raw_url in matches:
-            add_photo(photos, raw_url, page_url)
-
-    # Фотографии через img
-    for element in post.select("img"):
-        for attribute in ("src", "data-src"):
-            raw_url = element.get(attribute)
-
-            if raw_url:
-                add_photo(photos, raw_url, page_url)
+    for image in post.select("img"):
+        add_photo(image.get("src"))
+        add_photo(image.get("data-src"))
 
     return photos
 
 
-def add_photo(photos, raw_url, page_url):
-    raw_url = html.unescape(raw_url or "").strip().strip("'\"")
+def parse_posts(html):
+    soup = BeautifulSoup(html, "lxml")
+    elements = soup.select(".wcommunity_post")
+    posts = []
 
-    if not raw_url or raw_url.startswith("data:"):
-        return
+    for element in elements:
+        date_element = element.select_one("a.wcommunity_post_date")
 
-    full_url = urljoin(page_url, raw_url)
-    parsed = urlparse(full_url)
-
-    if parsed.scheme not in ("http", "https"):
-        return
-
-    if full_url not in photos:
-        photos.append(full_url)
-
-
-# ============================================================
-# ИЗВЛЕЧЕНИЕ ОДНОЙ ПУБЛИКАЦИИ
-# ============================================================
-
-def extract_post(post, page_url):
-
-    date_link = post.select_one("a.wcommunity_post_date")
-
-    if not date_link:
-        return None
-
-    href = date_link.get("href", "").strip()
-
-    if not href:
-        return None
-
-    match = re.search(
-        r"/wall(-?\d+_\d+)",
-        href,
-    )
-
-    if not match:
-        return None
-
-    post_id = match.group(1)
-
-    post_url = urljoin(page_url, href)
-
-    date_text = clean_text(
-        date_link.get_text(" ", strip=True)
-    )
-
-    text_block = post.select_one(
-        "div.wall_post_text, [data-testid='wall_post_text']"
-    )
-
-    text = ""
-
-    if text_block:
-        text = clean_text(
-            text_block.get_text(" ", strip=True)
-        )
-
-    photos = extract_photo_urls(post, page_url)
-
-    attachment_types = []
-
-    if photos:
-        attachment_types.append("photo")
-
-    return {
-        "id": post_id,
-        "owner_id": GROUP_ID,
-        "date": date_text,
-        "date_iso": parse_date(date_text),
-        "url": post_url,
-        "text": text,
-        "has_text": bool(text),
-        "photos": photos,
-        "photos_count": len(photos),
-        "attachment_types": attachment_types,
-    }
-
-
-# ============================================================
-# ЗАГРУЗКА ПЕРВОЙ ПОРЦИИ VK
-# ============================================================
-
-def download_posts():
-
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept": (
-            "text/html,application/xhtml+xml,"
-            "application/xml;q=0.9,*/*;q=0.8"
-        ),
-        "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8",
-        "Referer": GROUP_URL,
-    }
-
-    session = requests.Session()
-    session.headers.update(headers)
-
-    print("Запрашиваю VK Community Widget...")
-
-    response = session.get(
-        WIDGET_URL,
-        timeout=TIMEOUT,
-    )
-
-    response.raise_for_status()
-
-    html_content = response.text
-
-    if not html_content.strip():
-        raise RuntimeError("VK вернул пустую страницу.")
-
-    if (
-        "challenge.html" in response.url
-        or "Проверяем, что вы не робот" in html_content
-        or "captcha" in html_content.lower()
-    ):
-        raise RuntimeError(
-            "VK вернул страницу проверки. "
-            "Существующий vk.json сохранён."
-        )
-
-    print("HTTP:", response.status_code)
-    print("Размер ответа:", len(html_content), "символов")
-
-    soup = BeautifulSoup(
-        html_content,
-        "lxml",
-    )
-
-    # Ищем все публикации в первоначальной выдаче.
-    all_posts = soup.select(".wcommunity_post")
-
-    print("Найдено блоков публикаций:", len(all_posts))
-
-    if not all_posts:
-        if "wcommunity_post" not in html_content:
-            raise RuntimeError(
-                "В ответе VK отсутствует разметка wcommunity_post. "
-                "Возможно, VK вернул другую страницу или изменил виджет. "
-                "Существующий vk.json сохранён."
-            )
-
-        raise RuntimeError(
-            "Разметка публикаций обнаружена, "
-            "но блоки публикаций не удалось разобрать. "
-            "Существующий vk.json сохранён."
-        )
-
-    collected_posts = []
-    seen_ids = set()
-
-    for block in all_posts:
-
-        post = extract_post(
-            block,
-            response.url,
-        )
-
-        if not post:
+        if not date_element:
             continue
 
-        if post["id"] in seen_ids:
-            continue
-
-        seen_ids.add(post["id"])
-        collected_posts.append(post)
-
-    if not collected_posts:
-        raise RuntimeError(
-            "Блоки публикаций найдены, "
-            "но не удалось извлечь ни одной записи. "
-            "Существующий vk.json сохранён."
+        date_text = date_element.get_text(" ", strip=True)
+        post_url = urljoin(
+            "https://vk.ru",
+            date_element.get("href", ""),
         )
 
-    print(
-        "Успешно извлечено публикаций:",
-        len(collected_posts),
-    )
+        id_match = re.search(r"/wall(-?\d+_\d+)", post_url)
 
-    return collected_posts
+        if not id_match:
+            continue
 
+        post_id = id_match.group(1)
+        owner_id = post_id.split("_", 1)[0]
 
-# ============================================================
-# СОХРАНЕНИЕ VK.JSON
-# ============================================================
+        text_element = (
+            element.select_one(".wall_post_text")
+            or element.select_one("[data-testid='wall_post_text']")
+        )
 
-def save_json(posts):
+        text = (
+            text_element.get_text("\n", strip=True)
+            if text_element
+            else ""
+        )
 
-    result = {
-        "source": "VK",
-        "source_url": GROUP_URL,
-        "updated": datetime.now().astimezone().isoformat(
-            timespec="seconds"
-        ),
-        "posts_count": len(posts),
-        "posts": posts,
-    }
+        photos = extract_photos(element)
 
-    temporary_file = OUTPUT_FILE.with_suffix(".json.tmp")
+        attachment_types = []
+        if photos:
+            attachment_types.append("photo")
+        if text:
+            attachment_types.append("text")
 
-    try:
-        with temporary_file.open(
-            "w",
-            encoding="utf-8",
-        ) as file:
-            json.dump(
-                result,
-                file,
-                ensure_ascii=False,
-                indent=2,
-            )
+        posts.append({
+            "id": post_id,
+            "owner_id": owner_id,
+            "date": date_text,
+            "date_iso": parse_date(date_text),
+            "url": post_url,
+            "text": text,
+            "has_text": bool(text),
+            "photos": photos,
+            "photos_count": len(photos),
+            "attachment_types": attachment_types,
+        })
 
-        temporary_file.replace(OUTPUT_FILE)
+    return posts
 
-    finally:
-        if temporary_file.exists():
-            temporary_file.unlink()
-
-
-# ============================================================
-# ЗАПУСК
-# ============================================================
 
 def main():
+    print("Получаю публикации VK через графический браузер...")
 
-    try:
-        print("Получаю первую порцию публикаций VK...")
-
-        posts = download_posts()
-
-        save_json(posts)
-
-        print(
-            f"Готово! Сохранено публикаций: {len(posts)}"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            headless=False,
+            args=[
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+            ],
         )
 
-        for post in posts:
-            print(
-                f"- {post['id']}: "
-                f"{post['date']} "
-                f"(фото: {post['photos_count']})"
+        page = browser.new_page(
+            viewport={"width": 1400, "height": 1100},
+            locale="ru-RU",
+        )
+
+        try:
+            print("Открываю VK Community Widget...")
+            page.goto(
+                WIDGET_URL,
+                wait_until="domcontentloaded",
+                timeout=90000,
             )
 
-    except Exception as error:
+            print("Ожидаю загрузки публикаций...")
+            time.sleep(25)
 
-        print(
-            f"Ошибка: {error}",
-            file=sys.stderr,
-        )
+            page.screenshot(
+                path=str(SCREENSHOT_FILE),
+                full_page=True,
+            )
 
-        sys.exit(1)
+            html = page.content()
+            HTML_DEBUG_FILE.write_text(html, encoding="utf-8")
+
+            body_text = page.locator("body").inner_text()
+
+            if (
+                "Проверяем, что вы не робот" in body_text
+                or "captcha" in body_text.lower()
+                or "challenge.html" in html.lower()
+            ):
+                raise RuntimeError(
+                    "VK показал страницу проверки вместо виджета."
+                )
+
+            posts = parse_posts(html)
+
+            print(f"Найдено публикаций: {len(posts)}")
+
+            if not posts:
+                print("Текст страницы:")
+                print(body_text[:2500])
+                raise RuntimeError(
+                    "Публикации не найдены. Старый vk.json сохранён."
+                )
+
+            data = {
+                "source": "VK Community Widget",
+                "source_url": WIDGET_URL,
+                "updated": datetime.now().astimezone().isoformat(),
+                "posts_count": len(posts),
+                "posts": posts,
+            }
+
+            temporary_file = OUTPUT_FILE.with_suffix(".json.tmp")
+            temporary_file.write_text(
+                json.dumps(data, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            temporary_file.replace(OUTPUT_FILE)
+
+            print(f"Успешно сохранено публикаций: {len(posts)}")
+            print(f"Файл {OUTPUT_FILE} обновлён.")
+
+        finally:
+            browser.close()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        print(f"ОШИБКА: {error}")
+        print("Существующий vk.json не изменён.")
+        sys.exit(1)
